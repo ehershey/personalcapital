@@ -8,4 +8,4 @@ dist
 MANIFEST
 
 session.json
-.envrc
+.envrc*
