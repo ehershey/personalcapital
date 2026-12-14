@@ -61,6 +61,29 @@ transaction_summary_collection = db[transaction_summary_collection_name]
 account_summary_collection = db[account_summary_collection_name]
 
 pc = personalcapital.PersonalCapital()
+jsessionid = os.getenv("PC_JSESSIONID")
+if jsessionid:
+    print("Overriding JSESSIONID from $PC_JSESSIONID")
+    session = pc.get_session()
+    session["JSESSIONID"] = jsessionid
+    pc.set_session(session)
+
+rootsessioncookie = os.getenv("PC_ROOT_SESSION_COOKIE")
+if rootsessioncookie:
+    print("Overriding root-session-cookie from $PC_ROOT_SESSION_COOKIE")
+    session = pc.get_session()
+    session["root-session-cookie"] = rootsessioncookie
+    pc.set_session(session)
+csrf = os.getenv("PC_CSRF")
+if csrf:
+    print("Overriding CSRF from $PC_CSRF")
+    print(f"pc.get_csrf(): {pc.get_csrf()}")
+    pc.set_csrf(csrf)
+    print(f"pc.get_csrf(): {pc.get_csrf()}")
+    print(f"csrf: {csrf}")
+
+
+
 
 # Create index on userTransactionId
 index_result = transaction_collection.create_index([("userTransactionId", pymongo.ASCENDING)],
