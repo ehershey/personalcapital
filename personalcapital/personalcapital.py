@@ -7,6 +7,7 @@ import re
 csrf_regexp = re.compile(r"globals.csrf='([a-f0-9-]+)'")
 base_url = 'https://pc-api.empower-retirement.com'
 api_endpoint = base_url + '/api'
+csrf_url = base_url + '/page/login/freemiumApp'
 
 COOKIE_CACHE_FILE= os.path.join(os.environ["HOME"], ".personalcapitalsession")
 
@@ -29,6 +30,7 @@ def getErrorValue(result):
 
 class AuthLevelEnum(object):
     USER_REMEMBERED = "USER_REMEMBERED"
+    SESSION_AUTHENTICATED = "SESSION_AUTHENTICATED"
 
 class TwoFactorVerificationModeEnum(object):
     SMS = 0
@@ -59,16 +61,18 @@ class PersonalCapital(object):
     def login(self, username, password):
         #print(f"in {self}.login({username},{password})")
         initial_csrf = self.__get_csrf_from_home_page(base_url)
-        #print(f"username: {username}")
+        print(f"username: {username}")
         #print(f"password: {password}")
-        #print(f"initial_csrf: {initial_csrf}")
+        print(f"initial_csrf: {initial_csrf}")
         csrf, auth_level = self.__identify_user(username, initial_csrf)
-        #print(f"csrf: {csrf}")
-        #print(f"auth_level: {auth_level}")
+        print(f"csrf: {csrf}")
+        print(f"self.__csrf: {self.__csrf}")
+        print(f"auth_level: {auth_level}")
 
-        if csrf and auth_level:
-            self.__csrf = csrf
-            if auth_level != AuthLevelEnum.USER_REMEMBERED:
+        if (self.__csrf or csrf) and auth_level:
+            if ((not self.__csrf ) and csrf):
+                self.__csrf = csrf
+            if auth_level != AuthLevelEnum.USER_REMEMBERED and auth_level != AuthLevelEnum.SESSION_AUTHENTICATED:
                 raise RequireTwoFactorException()
             result = self.__authenticate_password(password).json()
             if getSpHeaderValue(result, SUCCESS_KEY) == False:
@@ -129,6 +133,19 @@ class PersonalCapital(object):
         """
         self.__session.cookies = requests.utils.cookiejar_from_dict(cookies)
 
+    def set_csrf(self, csrf):
+        """
+        sets the csrf to override it
+        """
+        self.__csrf = csrf
+
+    def get_csrf(self):
+        """
+        gets the csrf
+        """
+        return self.__csrf
+
+
     # private methods
 
 
@@ -144,7 +161,7 @@ class PersonalCapital(object):
             return found_csrf.group(1)
         return None
 
-    def __identify_user(self, username, csrf):
+    def __identify_user_old(self, username, csrf):
         """
         Returns reusable CSRF code and the auth level as a 2-tuple
         """
@@ -163,6 +180,33 @@ class PersonalCapital(object):
 
         if r.status_code == requests.codes.ok:
             result = r.json()
+            new_csrf = getSpHeaderValue(result, CSRF_KEY)
+            auth_level = getSpHeaderValue(result, AUTH_LEVEL_KEY)
+            return (new_csrf, auth_level)
+
+        return (None, None)
+
+    def __identify_user(self, username, csrf):
+        """
+        Returns reusable CSRF code and the auth level as a 2-tuple
+        """
+        data = {
+            "username": username,
+            "csrf": csrf,
+            "apiClient": "WEB",
+            "bindDevice": "false",
+            "skipLinkAccount": "false",
+            "redirectTo": "",
+            "skipFirstUse": "",
+            "referrerId": "",
+        }
+
+        r = self.post("/login/querySession", data)
+        print(f"r.status_code: {r.status_code}")
+
+        if r.status_code == requests.codes.ok:
+            result = r.json()
+            print(f"result: {result}")
             new_csrf = getSpHeaderValue(result, CSRF_KEY)
             auth_level = getSpHeaderValue(result, AUTH_LEVEL_KEY)
             return (new_csrf, auth_level)
