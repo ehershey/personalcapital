@@ -203,6 +203,7 @@ class PersonalCapital(object):
 
         r = self.post("/login/querySession", data)
         print(f"r.status_code: {r.status_code}")
+        return (None, AuthLevelEnum.SESSION_AUTHENTICATED)
 
         if r.status_code == requests.codes.ok:
             result = r.json()
@@ -262,5 +263,6 @@ class PersonalCapital(object):
             "csrf": self.__csrf
         }
         resp = self.post("/credential/authenticatePassword", data)
+        print(f"resp: {resp}")
         self.save_session()
         return resp
