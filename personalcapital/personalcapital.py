@@ -46,6 +46,9 @@ class LoginFailedException(Exception):
 class AccessNotAvailableException(Exception):
     pass
 
+class BlockedException(Exception):
+    pass
+
 class PersonalCapital(object):
     def __init__(self):
         self.__session = requests.Session()
@@ -60,6 +63,7 @@ class PersonalCapital(object):
 
     def login(self, username, password):
         #print(f"in {self}.login({username},{password})")
+        print(f"sys.version: {sys.version}")
         initial_csrf = self.__get_csrf_from_home_page(base_url)
         print(f"username: {username}")
         #print(f"password: {password}")
@@ -151,9 +155,11 @@ class PersonalCapital(object):
 
     def __get_csrf_from_home_page(self, url):
         r = self.__session.get(url)
-        #print(f"r.text: {r.text}")
+        # print(f"r.text: {r.text}")
         if "not available" in r.text:
             raise AccessNotAvailableException()
+        if "Enable JavaScript and cookies to continue" in r.text:
+            raise BlockedException()
 
         found_csrf = csrf_regexp.search(r.text)
 
